@@ -225,6 +225,25 @@ class ProductHttpTests(unittest.TestCase):
         self.assertNotIn('sqlstate', html.lower())
         self.assertIn('Product management', html)
 
+    def test_invalid_csrf_on_edit_keeps_the_edit_form_intact(self):
+        self.login()
+        _, _, html, _ = self.create_product()
+        self.assertIn('Product created successfully.', html)
+        product_id = self.product_id()
+        payload = self.fields('product.php?action=edit&id=' + str(product_id), {
+            'csrf_token': 'wrong',
+            'product_id': str(product_id),
+            'title': self.title + ' Retried',
+        })
+        status, _, html, _ = self.browser.request(
+            'product.php?action=edit&id=' + str(product_id), data=payload)
+        self.assertEqual(status, 403)
+        self.assertIn('Your form has expired.', html)
+        self.assertIn('Edit product', html)
+        self.assertIn('Seller:', html)
+        self.assertIn('action="product.php?action=edit&id=' + str(product_id) + '"', html)
+        self.assertNotIn('Undefined array key', html)
+
     def test_seller_list_includes_own_unlisted_but_not_others(self):
         self.login('user1', 'u1pass123')
         self.create_product()

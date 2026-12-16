@@ -52,10 +52,10 @@ python tools/verify_member_c.py --mysqld "C:\Program Files\MySQL\MySQL Server 8.
 ## Integration notes for the rest of the team
 
 - Authentication contract is unchanged: `auth_check.php` exports `$currentUser` and `$conn`; mutations use `csrf_valid()`; output uses `escape_html()`.
-- Landing page after login remains `account.php`. This PR does not add a nav link there (C-owned file). Demo URL is `product.php`.
+- Landing page after login remains `account.php`; the signed-in header links to Product, and administrators also see Reports. Demo URL is `product.php`.
 - C's intercept of `home.php` / `admin.php` is left in place. Those files still speak the old `item` schema.
 - Checkout, stock decrement and complaint ownership queries described in `docs/member-c/handoff.md` are **not** in this delivery.
 
 ## Honesty
 
-PHP 8.5.12 (XAMPP) and MySQL 8.0.46 are present on this workstation. `tools/verify_member_c.py` on an owned instance (run `cad40d64a52d`) recorded **72 tests, 0 failures** in 814s, including all ten `product_http_test` cases. That run does not use a shared `online_shopping` schema. The PPT is a draft: it does not contain B's diagrams, E's nine query screenshots, or invented performance numbers.
+PHP 8.5.12 (XAMPP) and MySQL 8.0.46 are present on this workstation. `tools/verify_member_c.py` on an owned instance (run `cad40d64a52d`) recorded **72 tests, 0 failures** in 814s. The current source contains 16 Product HTTP cases; the five post-run hardening cases require a fresh owned-instance rerun and are not claimed by that historical 72-test evidence. That run does not use a shared `online_shopping` schema. The PPT is a draft: it does not contain B's diagrams, E's nine query screenshots, or invented performance numbers.

@@ -20,8 +20,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_valid($_POST['csrf_token'] ?? null)) {
         http_response_code(403);
         $errors[] = 'Your form has expired. Please try again.';
-        $action = $action === 'delete' ? 'list' : $action;
-    } elseif ($action === 'add') {
+        if ($action === 'delete') {
+            $action = 'list';
+        } elseif ($action === 'edit') {
+            $productId = (int)input_string($_POST, 'product_id');
+            if ($productId <= 0) {
+                $productId = (int)input_string($_GET, 'id');
+            }
+            $editRow = product_get($conn, $productId);
+            if ($editRow === null) {
+                $errors[] = 'Product not found.';
+                $action = 'list';
+            } elseif (!product_can_manage($currentUser, $editRow)) {
+                $errors[] = 'Permission denied: only the seller or an administrator can edit this product.';
+                $action = 'list';
+                $editRow = null;
+            } else {
+                $fields = product_fields_from_row($editRow);
+            }
+        }
         $errors = product_validate($conn, $fields);
         if (!$errors) {
             $result = product_create($conn, (int)$currentUser['user_id'], $fields);
@@ -81,19 +98,7 @@ if ($action === 'edit' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
         $action = 'list';
         $editRow = null;
     } else {
-        $fields = [
-            'sku' => $editRow['sku'],
-            'title' => $editRow['title'],
-            'description' => $editRow['description'],
-            'specification' => (string)$editRow['specification'],
-            'category_id' => (int)$editRow['category_id'],
-            'price_raw' => (string)$editRow['price'],
-            'stock_raw' => (string)$editRow['stock'],
-            'status_raw' => (string)$editRow['status'],
-            'price' => (float)$editRow['price'],
-            'stock' => (int)$editRow['stock'],
-            'status' => (int)$editRow['status'],
-        ];
+        $fields = product_fields_from_row($editRow);
     }
 }
 
@@ -122,6 +127,23 @@ if ($action === 'list') {
 function product_selected($current, $expected): string
 {
     return (string)$current === (string)$expected ? ' selected' : '';
+}
+
+function product_fields_from_row(array $row): array
+{
+    return [
+        'sku' => $row['sku'],
+        'title' => $row['title'],
+        'description' => $row['description'],
+        'specification' => (string)$row['specification'],
+        'category_id' => (int)$row['category_id'],
+        'price_raw' => (string)$row['price'],
+        'stock_raw' => (string)$row['stock'],
+        'status_raw' => (string)$row['status'],
+        'price' => (float)$row['price'],
+        'stock' => (int)$row['stock'],
+        'status' => (int)$row['status'],
+    ];
 }
 
 function product_field_error(array $errors, string $needle): ?string
@@ -289,7 +311,15 @@ function product_field_error(array $errors, string $needle): ?string
             </form>
             <a class="btn btn-primary toolbar-cta" href="product.php?action=add">Add product</a>
         </div>
-        <p class="hint"><?= $scope === 'all' ? 'Showing every status.' : 'Showing listed products only.' ?>
+        <p class="hint"><?php
+            if ($scope === 'all') {
+                echo 'Showing every status.';
+            } elseif ($isAdmin) {
+                echo 'Showing listed products only.';
+            } else {
+                echo 'Showing listed products and your own unlisted products.';
+            }
+        ?>
             <?= count($items) === 1 ? '1 row.' : count($items) . ' rows.' ?></p>
         <div class="product-table-wrap" tabindex="0" role="region" aria-label="Product listings">
             <table class="product-table">

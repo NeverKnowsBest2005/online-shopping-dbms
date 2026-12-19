@@ -39,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fields = product_fields_from_row($editRow);
             }
         }
+    } elseif ($action === 'add') {
         $errors = product_validate($conn, $fields);
         if (!$errors) {
             $result = product_create($conn, (int)$currentUser['user_id'], $fields);

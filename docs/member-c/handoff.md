@@ -1,16 +1,18 @@
 # Member C integration handoff after B's 3NF selection
 
-The team base for this follow-up is 9c193c5 (B PR #3 and E PR #4 merged). The current complete fresh-install script is sql/online_shopping.sql, database online_shopping. It implements B's selected 11-table/64-column/14-FK contract, including the approved [byte-exact trigger correction](trigger-correction.md). Read [schema](schema.md), [normalization](normalization.md) and [setup](setup.md).
+The team base for this follow-up is 95d21c5 (through PR #14). Run sql/install_fresh.sql with the MySQL batch client from the repository root. It reserves online_shopping before loading sql/online_shopping.sql. It implements B's selected 11-table/64-column/14-FK contract, including the approved [byte-exact trigger correction](trigger-correction.md). Read [schema](schema.md), [normalization](normalization.md) and [setup](setup.md).
 
 ## For B and the group leader
 
 The selected models are models/member-b/normalization/OnlineShopping_3NF.ldm and OnlineShopping_3NF.pdm. C removes Order.buyer_id and Complaint.order_id/complainant_id, replaces their FKs, removes the three redundant composite superkeys, replaces the order-history index, adds the address trigger and refreshes v_order_summary. All existing fixture records and retained INSERT values survive.
 
-The only approved deviation from B's review DDL is binary comparison of the five address strings. B must synchronize that body in the selected PDM/review DDL. C preserves B's model/document/tool files. B's historical generation/optimization tools assume the old 67-column input; reproduce their old evidence from the recorded baseline rather than treating that run as a verification of the new shared script.
+B has synchronized the selected PDM and review DDL. The live trigger comparison now requires an exact match. Keep the canonical SQL byte-stable because B validates its source hash. See [B’s current integration notes](../member-b/C-integration.md).
 
-This delivery updates a fresh-install script; it does not run an ALTER migration on any existing/shared database. Existing installations require a backup, the two old-schema ownership consistency checks in B's checklist, a coordinated migration of dependent FKs/indexes/views and verification before writes resume. Recreating a disposable course demo must use a new instance/schema, never an unverified DROP against a shared target.
+This delivery updates a fresh-install script; it does not run an ALTER migration on any existing/shared database. Existing installations require a backup, ownership consistency checks in [the historical migration plan](../member-b/history/2026-12-07/C-integration-plan.md), a coordinated migration of dependent FKs/indexes/views and verification before writes resume. Recreating a disposable course demo must use a new instance/schema, never an unverified DROP against a shared target.
 
-## For D: database ownership and history
+## For D and future maintainers
+
+Product CRUD is merged. Use product.php for the course demo. The following checkout and complaint rules apply only to future extensions.
 
 Use Address to derive an order buyer:
 
@@ -36,7 +38,7 @@ Insert only the selected complaint fields. Do not write the removed order_id/com
 
 ## For D: unchanged authentication interface and route boundary
 
-Require includes/auth_check.php at the top of each protected page before output. It exports currentUser and conn, rechecks current role/status/demo policy and strips password hashes. db_connect(): mysqli remains available. Existing session keys logged_in, user_id, username, role and last_activity remain, with the security-origin markers maintained by the login flow.
+Require includes/auth_check.php at the top of each protected page before output. It exports currentUser and conn, rechecks current role/status/demo policy and strips password hashes. db_connect(): mysqli remains available. Existing session keys logged_in, user_id, username, role and last_activity remain, with origin and credential version markers maintained by the login flow. Older sessions require a new login.
 
 Administrator routes must check the refreshed role server-side. State-changing actions must validate csrf_valid(...), render user values with escape_html() and use prepared statements. A logout form POSTs csrf_token to logout.php; GET is a confirmation, not a mutation. Keep auth_functions.php separate from D's db_functions.php.
 
@@ -50,6 +52,6 @@ The common server requirement is MySQL 8.0.31+ for native INTERSECT/EXCEPT. Use 
 
 ## For A
 
-Use the current [report section](report-section.md), [acceptance record](acceptance.md), [validation](validation.md) and [screenshot index](screenshots/README.md). The December 3 evidence belongs to the earlier 67-column schema. The new run must be used for the integrated selected schema. B's selected figures and C's SQL now use the same field/relationship contract, with the explicitly disclosed trigger-body correction for B to synchronize.
+Use the current [report section](report-section.md), [acceptance record](acceptance.md), [validation](validation.md) and [screenshot index](screenshots/README.md). The December 3 evidence belongs to the earlier 67-column schema. The new run must be used for the integrated selected schema. B's selected figures and C's SQL now use the same field/relationship contract, including byte-exact string comparisons in the trigger.
 
-The root README is coordinated with the current script/setup. The team still needs D's shopping transactions, combined demonstration/report and group-leader final submission. No C database/auth check substitutes for whole-application acceptance.
+The root README is coordinated with the current script/setup. The combined English report, presentation and submission remain team responsibilities. No C database/auth check substitutes for whole-application acceptance.

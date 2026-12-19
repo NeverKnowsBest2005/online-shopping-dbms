@@ -14,6 +14,22 @@ from test_environment import ROOT, assert_isolated, load_environment
 
 
 class SafetyTests(unittest.TestCase):
+    def test_overlay_excludes_teammate_tests(self):
+        from tools.package_member_c import c_file
+        self.assertTrue(c_file('tests/database_test.py'))
+        for path in ['tests/member_e_test.py', 'tests/product_http_test.py', 'tests/future_module_test.py']:
+            self.assertFalse(c_file(path), path)
+
+    def test_missing_or_malformed_identity_never_allows_a_write(self):
+        for stdout in ['', 'unreadable', 'null', '{}']:
+            response = subprocess.CompletedProcess([], 0, stdout, '')
+            with self.subTest(stdout=stdout), patch('test_environment.load_environment', return_value={}), \
+                    patch('test_environment.raw_mysql', return_value=response), \
+                    patch('database_test.raw_mysql') as mutation:
+                with self.assertRaisesRegex(RuntimeError, 'Refusing test mutations'):
+                    query('CREATE TABLE should_never_run(id INT)')
+                mutation.assert_not_called()
+
     def test_session_directory_override_is_rejected(self):
         from test_environment import owned_directory
         parent=ROOT/'.local'/'audit'; parent.mkdir(parents=True,exist_ok=True)

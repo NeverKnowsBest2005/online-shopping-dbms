@@ -1,4 +1,20 @@
-# Review of Member C's selected 3NF integration
+# Engineering review after team integration
+
+Keep the current PHP, mysqli and MySQL implementation. The shared authentication gate already supplies identity and refreshed roles to the two protected modules. The selected 3NF model supports the required joins. Replacing the framework or changing the schema would add migration work without improving the course demonstration.
+
+| Boundary | Resolution or remaining limit |
+| --- | --- |
+| Existing or partial database | Use the CLI installer with stop-on-error. The canonical script alone permits an existing database. DDL can leave partial state after a later error. |
+| Password rotation and automatic rehash | Compare the old stored hash byte for byte during updates, record the new credential version and reject stale sessions. Login requires successful session rotation. |
+| Identity and method checks | Reject malformed identity responses before a test mutation. Restrict profile reads to GET and HEAD. Invalid logout submissions render no private account data. |
+| Input and localization | Reject NUL and line breaks in passwords, avoid stripping username controls, avoid silent password truncation and give English feedback on the account forms. Native prompts on other modules can still depend on browser language. |
+| Data integrity | The trigger protects Address updates. FKs alone cannot prevent an authorized SQL writer from reassigning an order address or changing a historical line. Cross-table totals, category cycles, nonblank payment references, stock transitions and immutable finalized lines require application rules in any future checkout implementation. A line total may exceed DECIMAL(12,2) payment capacity. Reject out-of-range totals before committing. |
+| Operational scope | Per-IP file locking is appropriate for this single-host course demo. Shared networks can share a limit. Use separate session storage per installation. No load or multi-host certification is implied. |
+
+See [current validation](validation.md) for the real runs and earlier failures.
+
+## Earlier review through PR #6
+
 
 The earlier full authentication/database audit is preserved under history/2026-12-03/review.md. This follow-up is scoped to the merged B checklist and existing team contributions.
 

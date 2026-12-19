@@ -36,7 +36,7 @@ Both LDM and PDM must show the same Order-Payment cardinality, 1:0..1: an FK on 
 
 ## Normalization and derived data
 
-Order no longer stores buyer_id; Complaint no longer stores order_id/complainant_id. The selected 3NF model removes those former non-key dependencies. See [the adopted dependency analysis](normalization.md) and [the approved trigger-body correction](trigger-correction.md). D must still verify the authenticated caller's ownership before checkout or complaint insertion; an FK alone does not authorize a request.
+Order no longer stores buyer_id; Complaint no longer stores order_id/complainant_id. The selected 3NF model removes those former non-key dependencies. See [the adopted dependency analysis](normalization.md) and [the approved trigger-body correction](trigger-correction.md). Any checkout or complaint implementation must verify the authenticated caller's ownership before checkout or complaint insertion; an FK alone does not authorize a request.
 
 All eleven primary keys are added by ALTER TABLE. Only after those keys exist do separate ALTER TABLE statements enable the nine AUTO_INCREMENT identifiers.
 
@@ -48,4 +48,4 @@ The order header has no single `item_id`, no `pay_method` and no stored total. A
 
 Foreign-key and unique indexes protect identity and joins. Additional indexes support `(category_id,status,price)` filtering, `(status,post_time)` browsing, product title prefix searches, `(address_id,order_time)` order history joined through the FK-supporting Address.user_id index, `(status,order_time)` order reporting, `(status,paid_time)` payment reports and announcement dates. A plain title index does not accelerate a leading-wildcard search such as `LIKE '%mouse%'`.
 
-The existing Address.user_id FK index supports the ownership join; no duplicate idx_address_user is added. Exact selected metadata is compared with a live B review schema during integration tests, with only the approved five binary trigger comparisons permitted to differ.
+The existing Address.user_id FK index supports the ownership join; no duplicate idx_address_user is added. Exact selected metadata is compared with a live B review schema during integration tests, including the exact synchronized trigger body.

@@ -35,6 +35,11 @@ class InputRulesTests(unittest.TestCase):
             with self.subTest(password=password):
                 self.assertNotEqual(self.validate(password=password, confirm=password), '')
 
+    def test_password_must_round_trip_through_single_line_controls(self):
+        for password in ['1234\n5678', '12345678\r']:
+            with self.subTest(password=password):
+                self.assertNotEqual(self.validate(password=password, confirm=password), '')
+
     def test_phone_accepts_only_documented_digit_format(self):
         for phone in ['1234567', '13800009999', '+8613800009999', '+'+'1'*15]:
             with self.subTest(phone=phone):

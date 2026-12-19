@@ -35,9 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach (['r_username','r_password','r_confirm','r_phone','r_email'] as $key) {
                     if (array_key_exists($key,$_POST) && !is_string($_POST[$key])) $malformed = true;
                 }
-                $fields = ['username'=>trim(input_string($_POST,'r_username')),
+                $fields = ['username'=>input_string($_POST,'r_username'),
                     'password'=>input_string($_POST,'r_password'),'confirm'=>input_string($_POST,'r_confirm'),
-                    'phone'=>input_string($_POST,'r_phone'),'email'=>trim(input_string($_POST,'r_email'))];
+                    'phone'=>input_string($_POST,'r_phone'),'email'=>trim(input_string($_POST,'r_email'), " ")];
                 $message = $malformed ? 'Enter valid text for each registration field.' : register_user($conn,$fields);
                 if ($message === '') {
                     $_SESSION['flash'] = 'Registration successful. Sign in to your new account.';
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
             } else {
-                $loginUsername = trim(input_string($_POST,'username'));
+                $loginUsername = input_string($_POST,'username');
                 $password = input_string($_POST,'password');
                 if ($loginUsername === '' || $password === '') {
                     $message = 'Enter your username and password.';
@@ -67,10 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         login_rate_complete($reservation['ticket'],$user ? 'success' : 'failure');
                     }
                     if ($user) {
-                        session_regenerate_id(true);
+                        if (!session_regenerate_id(true)) {
+                            throw new RuntimeException('Cannot rotate the session.');
+                        }
                         $_SESSION = ['logged_in'=>true,'user_id'=>(int)$user['user_id'],
                             'username'=>$user['username'],'role'=>$user['role'],'last_activity'=>time(),
                             'auth_environment'=>getenv('APP_ENV') === 'demo' ? 'demo' : 'production',
+                            'credential_version'=>$user['credential_version'],
                             'used_demo_password'=>$user['used_demo_password']];
                         header('Location: account.php',true,303);
                         exit;
@@ -102,17 +105,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php if ($message !== ''): ?><div class="alert <?= $success ? 'alert-success' : 'alert-danger' ?>" role="alert"><?= escape_html($message) ?></div><?php endif; ?>
 <nav class="auth-tabs" aria-label="Account forms"><a href="#sign-in" class="<?= !$registration ? 'active' : '' ?>">Sign in</a><a href="#create-account" class="<?= $registration ? 'active' : '' ?>">Create account</a></nav>
 <div id="sign-in" class="form-section"<?= $registration ? ' hidden' : '' ?>><h3 class="visually-hidden">Sign in</h3>
-<form method="post" action="index.php"><input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-<label class="form-label" for="username">Username</label><input class="form-control" id="username" name="username" maxlength="32" autocomplete="username" value="<?= escape_html($loginUsername) ?>" required>
-<label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" maxlength="72" autocomplete="current-password" required>
+<form method="post" action="index.php" novalidate><input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+<label class="form-label" for="username">Username</label><input class="form-control" id="username" name="username" pattern="[A-Za-z0-9_]{3,32}" autocomplete="username" value="<?= escape_html($loginUsername) ?>" required>
+<label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
 <button class="btn btn-primary w-100" type="submit" name="login" value="1">Sign in <span aria-hidden="true">&rarr;</span></button></form>
 <p class="form-note">New here? <a href="#create-account">Create your account</a>.</p></div>
 <div id="create-account" class="form-section"<?= !$registration ? ' hidden' : '' ?>><h3 class="visually-hidden">Create account</h3>
-<form method="post" action="index.php"><input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-<label class="form-label" for="r_username">Username</label><input class="form-control" id="r_username" name="r_username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" autocomplete="username" aria-describedby="username-help" value="<?= escape_html($fields['username']) ?>" required><div id="username-help" class="form-text">3-32 letters, numbers or underscores.</div>
-<div class="row gx-3"><div class="col-sm-6"><label class="form-label" for="r_password">Password</label><input class="form-control" id="r_password" name="r_password" type="password" maxlength="72" autocomplete="new-password" aria-describedby="password-help" required></div>
-<div class="col-sm-6"><label class="form-label" for="r_confirm">Confirm password</label><input class="form-control" id="r_confirm" name="r_confirm" type="password" maxlength="72" autocomplete="new-password" required></div></div><div id="password-help" class="form-text">At least 8 characters; at most 72 UTF-8 bytes.</div>
-<label class="form-label" for="r_phone">Phone number</label><input class="form-control" id="r_phone" name="r_phone" type="tel" minlength="7" maxlength="16" pattern="\+?[1-9][0-9]{6,14}" aria-describedby="phone-help" autocomplete="tel" value="<?= escape_html($fields['phone']) ?>" required><div id="phone-help" class="form-text">7-15 digits, optional leading +; no spaces.</div>
+<form method="post" action="index.php" novalidate><input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+<label class="form-label" for="r_username">Username</label><input class="form-control" id="r_username" name="r_username" minlength="3" pattern="[A-Za-z0-9_]{3,32}" autocomplete="username" aria-describedby="username-help" value="<?= escape_html($fields['username']) ?>" required><div id="username-help" class="form-text">3-32 letters, numbers or underscores.</div>
+<div class="row gx-3"><div class="col-sm-6"><label class="form-label" for="r_password">Password</label><input class="form-control" id="r_password" name="r_password" type="password" autocomplete="new-password" aria-describedby="password-help" required></div>
+<div class="col-sm-6"><label class="form-label" for="r_confirm">Confirm password</label><input class="form-control" id="r_confirm" name="r_confirm" type="password" autocomplete="new-password" required></div></div><div id="password-help" class="form-text">At least 8 characters; at most 72 UTF-8 bytes.</div>
+<label class="form-label" for="r_phone">Phone number</label><input class="form-control" id="r_phone" name="r_phone" type="tel" minlength="7" pattern="\+?[1-9][0-9]{6,14}" aria-describedby="phone-help" autocomplete="tel" value="<?= escape_html($fields['phone']) ?>" required><div id="phone-help" class="form-text">7-15 digits, optional leading +; no spaces.</div>
 <label class="form-label" for="r_email">Email <span class="optional">(optional)</span></label><input class="form-control" id="r_email" name="r_email" type="email" maxlength="254" autocomplete="email" value="<?= escape_html($fields['email']) ?>">
 <button class="btn btn-primary w-100" type="submit" name="register" value="1">Create account <span aria-hidden="true">&rarr;</span></button></form><p class="form-note">Already have an account? <a href="#sign-in">Sign in</a>.</p></div>
 <noscript><style>.form-section[hidden]{display:block!important}.auth-tabs{display:none}.form-section+.form-section{margin-top:2rem}</style></noscript>

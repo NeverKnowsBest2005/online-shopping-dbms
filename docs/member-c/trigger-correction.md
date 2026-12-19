@@ -28,8 +28,8 @@ CAST(NEW.`recipient` AS BINARY) <=> CAST(OLD.`recipient` AS BINARY)
 
 The numeric identifier/owner comparisons, trigger timing, event, target and error message remain B's definitions. No column, type, collation, FK, UNIQUE, CHECK, index or view contract is changed by this correction.
 
-The integration regression compares live C metadata with a separate live B review database and permits only these five known trigger-body substitutions. Additional actual UPDATE probes cover ordinary field/owner changes, case, accent and trailing-space variants, no-op updates and replacement insertion.
+The initial regression allowed these five substitutions. Following synchronization the test compares both live trigger definitions directly, without replacements. Additional actual UPDATE probes cover ordinary field/owner changes, case, accent and trailing-space variants, no-op updates and replacement insertion.
 
 ## B handoff
 
-Synchronize this body in the selected PDM and review DDL before regenerating a combined schema. The B source files are preserved in this C change. This is an explicit approved difference, not a claim of byte-for-byte trigger identity.
+Completed by B. See [the integrated model and tooling notes](../member-b/C-integration.md).

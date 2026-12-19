@@ -69,16 +69,28 @@ def mysql_command(database=None):
     return args
 
 
-def raw_mysql(sql, database=None):
-    return subprocess.run(mysql_command(database), input=sql, text=True, capture_output=True, encoding='utf-8', timeout=30)
+def raw_mysql(sql, database=None, *, identity_probe=False):
+    command = mysql_command(database)
+    # Avoid stdin delivery for this fixed, non-sensitive read. Never retry a write.
+    if identity_probe:
+        command.append('--execute=' + sql)
+    return subprocess.run(command, input=None if identity_probe else sql, text=True,
+                          capture_output=True, encoding='utf-8', timeout=30)
 
 
 def assert_isolated():
     config = load_environment()
-    result = raw_mysql("SELECT JSON_OBJECT('uuid',@@server_uuid,'port',@@port,'data',@@datadir)")
+    result = raw_mysql("SELECT JSON_OBJECT('uuid',@@server_uuid,'port',@@port,'data',@@datadir)", identity_probe=True)
     if result.returncode:
         refuse('cannot verify the owned MySQL instance')
-    actual = json.loads(result.stdout.strip())
+    try:
+        actual = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        refuse('invalid or missing MySQL identity response')
+    if (not isinstance(actual, dict) or not isinstance(actual.get('uuid'), str)
+            or not isinstance(actual.get('port'), int) or not isinstance(actual.get('data'), str)
+            or not actual['data']):
+        refuse('incomplete MySQL identity response')
     if actual['uuid'] != config['server_uuid'] or actual['port'] != config['port']:
         refuse('MySQL server identity differs from the manifest')
     if Path(actual['data']).resolve() != Path(config['data_dir']).resolve():

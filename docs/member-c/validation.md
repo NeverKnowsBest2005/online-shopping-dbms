@@ -1,4 +1,23 @@
-# Member C selected 3NF integration validation
+# Integrated regression and reproduction
+
+Team base 95d21c5, including [PR #14](https://github.com/Rowanne112/online-shopping-dbms/pull/14). The [100-test run](final-test-results.txt) finished in 106.748 seconds with zero errors, failures or skips. Run 03d5b82978ce used an owned Oracle MySQL 8.0.46 instance on 3346 and PHP 8.4.28 on 18360–18362 with Python 3.13 on Windows. The [reproduction command](#3-isolation-and-reproduction) below still applies with a new directory and free ports. Minimum supported versions were not run separately.
+
+- 72 C tests cover database integrity, live comparison to B, login, registration, session lifecycle, concurrent operations, isolation and delivery scope. The exact trigger definition is checked without substitutions. The new installation test starts with an unrelated table in an owned probe schema and requires error 1007 with no added tables.
+- 16 D tests cover Product CRUD and 12 E tests cover report SQL and HTTP behavior. All nine displayed statements and query results are checked. The shared test browser normalizes HTML line endings before parsing, preserving every SQL token and value.
+- B's [50 Python checks](evidence/member-b-checks.txt) ran separately with authoring dependencies, including ReportLab 4.4.9. They are excluded from the 100. Reproduce with `python -m unittest discover -s tools/member_b -p "test_*.py"` in B's authoring environment.
+- A separate clean MySQL instance on 3347 ran the documented installer. The first import succeeded with 137 rows. Repetition returned 1007 at the first statement. [Actual demo output](evidence/demo-output.txt) shows 11 tables, 11 primary keys, 14 foreign keys and the two lines of order 1. The CLI capture omits column headings. The unchanged canonical SQL was also imported directly on a separate clean instance.
+- Browser checks used a separate disposable environment on 18330. A Chinese browser originally displayed a localized required-field prompt. The updated form showed English username, oversized password and phone errors. A new customer registered with a 72-byte password, signed in, signed out and was redirected to sign-in on a new account request. Desktop and mobile content widths matched the available widths of 1265 and 360 CSS pixels. An administrator opened Products, Add product and Reports. The temporary viewport was reset. The [24 screenshots](screenshots/README.md) are dated earlier captures.
+
+### Diagnostic runs
+
+Before PR #14 the 90-test suite reported seven Product failures and nine SQL display subtest failures from CRLF versus LF. The isolated one-line Product correction passed all 16 Product HTTP cases. An intermediate 98-test run then recorded three JSON decoding errors during identity checks in test_success_clears_user_failure_counter and test_create_edit_delete_success_messages_are_english (including cleanup). The fixed identity query now uses a dedicated client argument. Tests require explicit refusal on missing, malformed or incomplete replies. No failed write is retried. The exact cause of the intermittent unreadable response was not established.
+
+Changing the canonical SQL during installation testing invalidated B's source hash, failing test_empty_success_record_cannot_build_a_report and test_tampered_live_artifact_cannot_build_a_report. The default Python also lacked ReportLab for four diagram tests. Keeping the source intact, using a separate fresh installer and running B's authoring environment resolved all six. Existing evidence was never re-signed.
+
+## Historical integration record through PR #6
+
+The following dated sections document the earlier run and its then-current handoff. B subsequently synchronized the trigger and D delivered the Product page. See [current acceptance](acceptance.md).
+
 
 Date: 2026-12-07 (Asia/Shanghai). Team base: 9c193c5a77e4bf8ac0b8d8b95523124a0ccab095 after merged B PR #3 and E PR #4. Runtime: Oracle MySQL 8.0.46, PHP 8.4.28 and Python 3.13 on Windows. The supported floors remain MySQL 8.0.31+ and PHP 8.1+ with mysqli/mysqlnd; the floor versions were not separately executed.
 
@@ -14,7 +33,7 @@ The integration test imports B's unchanged review DDL into a separate owned prob
 
 ## 2 Automated regression result
 
-**62 tests passed, zero failures, zero skips, in 138.194 seconds.** Raw output: [final-test-results.txt](final-test-results.txt).
+**62 tests passed, zero failures, zero skips, in 138.194 seconds.** Raw output: [integration-62.txt](evidence/integration-62.txt).
 
 The suite retains all prior 54 tests: 30 HTTP/configuration, 12 database, 3 input-rule, 5 actual file/process rate-limit and 4 isolation-refusal tests. Eight new normalization/integration tests cover selected inventory, exact live B metadata, 137 rows/ownership reconstruction, referenced and unused address immutability, binary-equivalence edge cases, replacement/no-op/delete behavior, required FK/payment values and the unchanged E reports.
 

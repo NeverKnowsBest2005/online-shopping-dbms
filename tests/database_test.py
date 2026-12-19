@@ -5,6 +5,7 @@ Connection: MYSQL_BIN, DB_HOST, DB_PORT, DB_NAME, DB_USER, MYSQL_PWD. Never rese
 """
 import os
 import unittest
+import tempfile
 import re
 from pathlib import Path
 
@@ -38,6 +39,31 @@ class DatabaseTests(unittest.TestCase):
                 self.assertEqual(actual,'42')
             finally:
                 os.environ['DB_NAME']=original
+
+    def test_install_refuses_existing_schema_before_creating_tables(self):
+        source = (Path(__file__).resolve().parents[1]/'sql/online_shopping.sql').read_text(encoding='utf-8')
+        root = Path(__file__).resolve().parents[1]
+        wrapper = (root/'sql/install_fresh.sql').read_text(encoding='utf-8')
+        with probe_database() as scratch:
+            # Execute the wrapper through the CLI, with both filenames and DB names scoped to this probe.
+            with tempfile.TemporaryDirectory(dir=root/'.local') as folder:
+                script = Path(folder)/'schema.sql'
+                script.write_text(source.replace('online_shopping', scratch), encoding='utf-8')
+                wrapper = wrapper.replace('sql/online_shopping.sql', script.relative_to(root).as_posix()).replace('online_shopping', scratch)
+                query(f'CREATE TABLE {scratch}.existing_data(id INT)', database=False)
+                _, error = query(wrapper, database=False, success=False)
+            self.assertIn('ERROR 1007', error)
+            self.assertEqual(query("SELECT table_name FROM information_schema.tables "
+                                   f"WHERE table_schema='{scratch}'")[0], 'existing_data')
+
+    def test_seed_payment_and_complaint_timeline(self):
+        self.assertEqual(query("""SELECT COUNT(*) FROM v_order_summary o LEFT JOIN payment p USING(order_id)
+            WHERE p.payment_id IS NULL OR o.line_count < 1 OR p.amount <> o.amount
+            OR p.status <> CASE o.status WHEN 0 THEN 'pending' WHEN 3 THEN 'failed' ELSE 'success' END
+            OR p.paid_time < o.order_time OR (p.status='success' AND TRIM(p.transaction_ref)='')""")[0], '0')
+        self.assertEqual(query("""SELECT COUNT(*) FROM complaint c JOIN order_item oi USING(order_item_id)
+            JOIN `order` o USING(order_id) WHERE o.status NOT IN (1,2) OR c.handle_time < o.order_time
+            OR TRIM(c.reason)='' OR (c.status=1 AND TRIM(c.handle_advice)='')""")[0], '0')
 
     def test_primary_keys_are_added_after_empty_create_phase(self):
         source=(Path(__file__).resolve().parents[1]/'sql/online_shopping.sql').read_text(encoding='utf-8')

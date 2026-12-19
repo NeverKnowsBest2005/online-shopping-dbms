@@ -1,3 +1,12 @@
+Current team integration based on 95d21c5
+
+The latest run and reproduction details are in validation.md and final-test-results.txt.
+The final suite covers 72 C, 16 Product and 12 report tests. B tooling is checked separately.
+The original SQL and selected B models are unchanged. The installer adds a separate guard.
+The 24 prior screenshots are retained with their original provenance.
+
+Historical integration and runner checks
+
 2026-12-07 Asia/Shanghai: selected 3NF integration checks
 
 PHP: all 13 files under web passed php -l, including preserved D/E code.

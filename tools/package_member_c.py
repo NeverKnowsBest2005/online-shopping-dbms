@@ -14,12 +14,12 @@ import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = '9c193c5a77e4bf8ac0b8d8b95523124a0ccab095'
+BASE = '95d21c5d5cd9cc0642b09e2709fb8bee4f80dd0b'
 PREFIX = 'MemberC_Database_User/'
 PROTECTED = {'CONTRIBUTING.md', 'docs/reuse-guide.md',
              'sql/campus_trade.sql', 'web/home.php', 'web/admin.php',
              'web/includes/db_functions.php', 'web/style.css'}
-CORE = {'.gitignore', 'README.md', 'sql/online_shopping.sql',
+CORE = {'.gitignore', 'README.md', 'sql/online_shopping.sql', 'sql/install_fresh.sql',
         'web/index.php', 'web/account.php', 'web/logout.php',
         'web/assets/auth.css', 'web/assets/auth.js', 'web/assets/bootstrap.min.css', 'web/assets/bootstrap.LICENSE',
         'web/includes/auth_check.php', 'web/includes/auth_functions.php', 'web/includes/db_config.php',
@@ -28,7 +28,11 @@ CORE = {'.gitignore', 'README.md', 'sql/online_shopping.sql',
 
 
 def c_file(path):
-    return path in CORE or path.startswith(('tests/', 'docs/member-c/'))
+    return path in CORE or path.startswith('docs/member-c/') or path in {
+        'tests/auth_http_test.py', 'tests/database_test.py', 'tests/fixture_queries.py',
+        'tests/input_rules_test.py', 'tests/normalization_test.py', 'tests/rate_limit_test.py',
+        'tests/safety_test.py', 'tests/test_environment.py',
+    }
 
 
 def git(*args, cwd=ROOT):
@@ -75,8 +79,8 @@ def main():
 Source commit: {head}
 Team base: {BASE}
 
-This is a C-only overlay for the existing team repository after B PR #3 and
-E PR #4, not a standalone implementation of their modules. Keep their files.
+This is a C-only overlay for the existing team repository at the listed base
+through PR #14. Keep the other modules, shared navigation and styles in place.
 Use either the files or the patch, not both. For the patch, start from the
 listed base (or carefully review conflicts on a newer base), run
   git apply --check MemberC_Database_User.patch
@@ -92,8 +96,7 @@ Current acceptance uses B's selected 3NF contract: 11 tables, 64 columns,
 14 FKs, 7 additional UNIQUE constraints, 12 CHECKs, 2 views and 1 trigger.
 See final-test-results.txt and validation.md for the current fresh-instance
 run; the former 54-test run and earlier screenshots are dated history.
-The user approved byte-exact address string comparisons to close B's
-collation loophole; B must synchronize its PDM/review DDL trigger body.
+B's selected model and review DDL now use the same byte-exact address trigger.
 D must adapt the legacy pages and enforce request-level ownership before
 removing the temporary route block. This is a fresh-install script, not
 a shared-database ALTER migration. No runtime data is deployed by this ZIP.

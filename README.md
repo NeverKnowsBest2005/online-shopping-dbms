@@ -11,7 +11,9 @@ Member C's database and user module were integrated through [PR #1](https://gith
 - At least ten fictional rows per table, 137 seed rows in total, with fixture coverage for the nine query categories.
 - English registration, sign-in, protected account page and CSRF-protected sign-out; prepared statements, password hashing, session controls and cross-session login throttling.
 
-The complete shopping application is still being integrated. `home.php`, `admin.php` and `includes/db_functions.php` retain the historical campus-trade implementation. Their entry routes are temporarily redirected by `auth_check.php` until D adapts their SQL and UI. See the [integration handoff](docs/member-c/handoff.md) before removing that marked block; keep the authentication checks.
+Sign in to open **Your account**. Customers and administrators can use [Products](web/product.php) for the course CRUD demonstration. Administrators can also open [Reports](web/queries.php) for the nine SQL queries. See [Product acceptance](docs/d-acceptance-and-integration.md) and [report examples](docs/member-e/README.md).
+
+The course demonstration uses these routes. `home.php`, `admin.php` and `includes/db_functions.php` retain the historical campus-trade implementation. Their entry routes are temporarily redirected by `auth_check.php` until D adapts their SQL and UI. See the [integration handoff](docs/member-c/handoff.md) before removing that marked block; keep the authentication checks.
 
 ## Requirements
 
@@ -33,13 +35,15 @@ Run these commands from the repository root. Detailed environment and integratio
 Use a schema-administration connection with DDL/TRIGGER privileges on a new development database:
 
 ```powershell
-mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/online_shopping.sql"
+mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/install_fresh.sql"
 ```
 
 
+Run from the repository root with the MySQL command-line client in batch mode. The [fresh installer](sql/install_fresh.sql) creates the database first and loads the canonical [schema and fixtures](sql/online_shopping.sql). If the database name already exists, even for an empty schema, stop at error 1007. Do not pre-create it or use `--force`. The underlying team script uses `IF NOT EXISTS` and can add tables to an unrelated schema. Run it directly only on a verified new instance.
+
 If binary logging is enabled and log_bin_trust_function_creators=0, a schema account with only database-level DDL/TRIGGER privileges may still encounter error 1419 when creating the trigger. Have an appropriately privileged DBA perform installation; do not grant SUPER to the Web application account or change global trust settings as part of the quickstart. See [MySQL stored-program binary logging](https://dev.mysql.com/doc/refman/8.0/en/stored-programs-logging.html). Inspect partial DDL state after an error before retrying.
 
-The script creates `online_shopping`. It stops at an existing table; do not use `--force` or replay it over an existing installation. MySQL DDL implicitly commits, so inspect partial state after an interrupted import. `sql/campus_trade.sql` is historical reference and must not be imported for this setup.
+The installer targets `online_shopping`. MySQL DDL implicitly commits, so inspect partial state after an interrupted import. `sql/campus_trade.sql` is historical reference and must not be imported for this setup.
 
 ### 2. Supply explicit application credentials
 
@@ -74,9 +78,11 @@ Public fictional course accounts require `APP_ENV` to be exactly `demo`:
 
 Any other or unset `APP_ENV` uses production behavior, which blocks known public demo passwords and demo-origin sessions. New ordinary registrations work in production mode with proper database credentials. The seed data and public accounts are for coursework, not deployment; keep sessions and rate-limit files outside the web root and use HTTPS for deployment.
 
+For a short live walkthrough see [Member C’s English script](docs/member-c/demo.md) and [read-only demo SQL](docs/member-c/demo.sql). Run the database queries before registering a new account if you plan to compare the seed counts.
+
 ## Verification and evidence
 
-The original 24-test baseline and expanded 54-test suite passed before PR #1 on the former schema. They are historical evidence. The selected 3NF integration adds ownership, immutable-address, exact live metadata and unchanged E-report checks; use the current acceptance record and raw output below for its result. Desktop/mobile browser checks covered registration, new-account sign-in and access interception after sign-out.
+The original 24-test baseline and expanded 54-test suite passed before PR #1 on the former schema. They are historical evidence. The current suite covers the selected model, address immutability, account sessions, Product CRUD, report results and test isolation. Desktop/mobile browser checks covered registration, new-account sign-in and access interception after sign-out.
 
 - [Acceptance checklist](docs/member-c/acceptance.md), [raw test output](docs/member-c/final-test-results.txt) and [reproduction/safety details](docs/member-c/validation.md).
 - [Screenshot index](docs/member-c/screenshots/README.md) and [recorded MySQL evidence](docs/member-c/evidence/mysql-identity-and-counts.txt). MySQL screenshots transparently display genuine recorded CLI output in a browser.
@@ -84,32 +90,35 @@ The original 24-test baseline and expanded 54-test suite passed before PR #1 on 
 
 ## Modeling and team integration
 
-Order–Payment is **1:0..1**: every payment belongs to one order, while an order may have no payment row. All seed orders currently have one payment row. The integrated checkout workflow should create the order header, lines and a pending payment in one transaction.
+Order–Payment is **1:0..1**: every payment belongs to one order, while an order may have no payment row. All seed orders currently have one payment row. An optional future checkout workflow should create the order header, lines and a pending payment in one transaction.
 
-B's selected 3NF contract is now implemented: Order.buyer_id and Complaint.order_id/complainant_id are removed. Derive buyers through Order -> Address -> User, and complaint ownership through Order Item -> Order -> Address. All Address attributes are immutable on UPDATE; edits insert replacement rows. D must verify request-level ownership before checkout/complaint insertion. The user approved byte-exact string comparisons in the address trigger to close a collation-equivalence loophole; [B must synchronize that body in its model/review DDL](docs/member-c/trigger-correction.md). See the [normalization analysis](docs/member-c/normalization.md) and [schema dictionary](docs/member-c/schema.md).
+B's selected 3NF contract is now implemented: Order.buyer_id and Complaint.order_id/complainant_id are removed. Derive buyers through Order -> Address -> User, and complaint ownership through Order Item -> Order -> Address. All Address attributes are immutable on UPDATE; edits insert replacement rows. Any checkout or complaint extension must verify ownership for each request. [B’s selected PDM and review DDL now match the byte-exact trigger](docs/member-c/trigger-correction.md). See the [normalization analysis](docs/member-c/normalization.md) and [schema dictionary](docs/member-c/schema.md).
 
 | Member | Assigned work / next integration step |
 | --- | --- |
 | A | Requirements and combined English report; reuse the [Member C report materials](docs/member-c/report-section.md) |
-| B | Selected 3NF LDM/PDM merged; synchronize the approved address-trigger correction |
+| B | Selected 3NF models and byte-exact address trigger synchronized |
 | C | Database and user module; [deliverables and handoff](docs/member-c/README.md) |
-| D / group leader | Product CRUD, legacy-page adaptation, demonstration and final team integration |
-| E | Nine reports/demo merged in PR #4; unchanged results are checked against the integrated schema |
+| D / group leader | Product CRUD merged, presentation and final integration |
+| E | Nine reports and edge-case tests integrated, results checked against the committed baseline |
 
-The historical [reuse guide](docs/reuse-guide.md) describes the original scaffold and migration tasks; it is not the current installation guide. B's model files and E's query demonstration are now present; their ownership remains unchanged. D's Product integration and the combined report/presentation remain team follow-ups.
+The historical [reuse guide](docs/reuse-guide.md) describes the original scaffold and migration tasks; it is not the current installation guide. B's model files and E's query demonstration are now present; their ownership remains unchanged. The group leader coordinates the final English report and presentation.
 
 ## Repository layout
 
 ```text
+sql/install_fresh.sql                Guarded entry for new MySQL installations
 sql/online_shopping.sql              Current eleven-table schema and seed data
 sql/campus_trade.sql                 Historical reference only
 web/index.php                        English registration and sign-in
 web/account.php                      Protected account landing page
 web/logout.php                       Sign-out confirmation and POST action
+web/product.php                      Product CRUD
+web/queries.php                      Administrator reports
 web/includes/                        Shared DB, auth, session and rate-limit helpers
 web/assets/                          Current user UI and bundled Bootstrap
-web/home.php, web/admin.php           Historical pages awaiting D's integration
-web/includes/db_functions.php        Historical data-access code for D to adapt
+web/home.php, web/admin.php           Historical pages behind the route guard
+web/includes/db_functions.php        Historical data-access code
 tests/                               Database, HTTP, input, concurrency and safety checks
 tools/                               Isolated runner, evidence export and C packaging
 docs/member-c/                       Setup, schema, report materials, evidence and handoff

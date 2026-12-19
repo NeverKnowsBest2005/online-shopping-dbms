@@ -1,6 +1,6 @@
 # Member C database and user module
 
-This is the current contribution after integrating Member B's selected 3NF contract on 2026-12-07. The fresh-install schema is sql/online_shopping.sql (online_shopping): 11 tables, 64 columns, 14 FKs and 137 fictional fixtures. The English PHP user module and UI are unchanged.
+Start with [the two-and-a-half-minute demonstration](demo.md) and its [read-only queries](demo.sql). Use [the fresh installer](../../sql/install_fresh.sql) from the repository root for a new instance. The fresh-install schema is sql/online_shopping.sql (online_shopping): 11 tables, 64 columns, 14 FKs and 137 fictional fixtures. The English PHP module shares authentication with Products and Reports.
 
 | Material | Location |
 | --- | --- |
@@ -10,8 +10,8 @@ This is the current contribution after integrating Member B's selected 3NF contr
 | Approved binary-comparison correction for B | [Trigger correction](trigger-correction.md) |
 | D/E/B/A reuse and remaining work | [Handoff](handoff.md) |
 | English report contribution | [Report section](report-section.md) |
-| Current result and reproduction | [Validation](validation.md), [raw 62-test output](final-test-results.txt) |
-| Acceptance and proposed PR | [Acceptance](acceptance.md), [PR summary](PR.md) |
+| Current result and reproduction | [Validation](validation.md), [raw 100-test output](final-test-results.txt) |
+| Acceptance and PR scope | [Acceptance](acceptance.md), [PR summary](PR.md) |
 | Review/source checks | [Review](review.md), [source checks](source-checks.txt) |
 | Current and dated screenshots | [Screenshot index](screenshots/README.md) |
 | Genuine MySQL output | [Inventory](evidence/mysql-selected-inventory.txt), [all metadata](evidence/mysql-all-metadata.txt) |

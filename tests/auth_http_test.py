@@ -1,8 +1,6 @@
 """Real HTTP authentication tests; use a disposable seeded database.
 
-Start PHP first. APP_URL defaults to http://127.0.0.1:8088.
-PHP_SESSION_DIR optionally enables the idle-timeout file fixture.
-Tests create and delete only their unique auth_test_* accounts.
+Use tools/verify_member_c.py. Tests change disposable users, sessions and table names.
 """
 import http.cookiejar
 import os
@@ -45,7 +43,9 @@ class Browser:
         except urllib.error.HTTPError as error:
             response = error
         try:
-            return response.status, response.geturl(), response.read().decode(), response.headers
+            # Match HTML parsing on Windows checkouts, including SQL shown in <pre>.
+            html = response.read().decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
+            return response.status, response.geturl(), html, response.headers
         finally:
             response.close()
 
@@ -83,6 +83,45 @@ class AuthTests(unittest.TestCase):
                   'r_email': '', 'csrf_token': self.browser.csrf()}
         fields.update(overrides)
         return self.browser.request(data=fields)
+
+    def test_automatic_rehash_keeps_the_new_session_usable(self):
+        old = subprocess.check_output([os.environ['PHP_BIN'], '-r',
+            "echo password_hash('StrongPass123!', PASSWORD_BCRYPT, ['cost'=>4]);"], text=True).strip()
+        query(f"INSERT INTO user(username,password,phone) VALUES('{self.username}','{old}','13800009999')")
+        self.assertTrue(self.browser.login(self.username, 'StrongPass123!')[1].endswith('/account.php'))
+        self.assertNotEqual(query(f"SELECT password FROM user WHERE username='{self.username}'")[0], old)
+        self.assertTrue(self.browser.request('account.php')[1].endswith('/account.php'))
+
+    def test_password_rotation_ends_existing_session(self):
+        self.register()
+        self.assertTrue(self.browser.login(self.username, 'StrongPass123!')[1].endswith('/account.php'))
+        new = subprocess.check_output([os.environ['PHP_BIN'], '-r',
+            "echo password_hash('UpdatedPassword!',PASSWORD_DEFAULT);"], text=True).strip()
+        query(f"UPDATE user SET password='{new}' WHERE username='{self.username}'")
+        self.assertTrue(self.browser.request('account.php')[1].endswith('/index.php'))
+        self.assertTrue(self.browser.login(self.username, 'UpdatedPassword!')[1].endswith('/account.php'))
+
+    def test_rejected_logout_does_not_expose_expired_account(self):
+        self.browser.login()
+        path = session_file(self.browser.session_id())
+        path.write_text(re.sub(r'last_activity\|i:\d+;', 'last_activity|i:1;', path.read_text()))
+        status, _, html, _ = self.browser.request('logout.php', {'csrf_token':'invalid'})
+        self.assertEqual(status, 403)
+        self.assertNotIn('user1', html)
+        self.assertNotIn('Your account', html)
+
+    def test_registration_never_silently_strips_username_controls(self):
+        _, _, html, _ = self.register(r_username=self.username + '\0')
+        self.assertNotIn('Registration successful', html)
+        self.assertEqual(query(f"SELECT COUNT(*) FROM user WHERE username='{self.username}'")[0], '0')
+
+    def test_account_is_read_only(self):
+        self.browser.login()
+        status, _, html, headers = self.browser.request('account.php', {})
+        self.assertEqual(status, 405)
+        self.assertEqual(headers['Allow'], 'GET, HEAD')
+        self.assertNotIn('Account details', html)
+        self.assertEqual(self.browser.request('account.php', method='HEAD')[0], 200)
 
     def test_registration_stores_hash_and_cannot_choose_admin(self):
         status, _, html, _ = self.register(role='admin', status='0')

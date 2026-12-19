@@ -19,7 +19,7 @@ function password_hash_enabled(string $hash, string $username): bool {
 }
 
 function valid_password_input(string $password): bool {
-    return strlen($password) <= 72 && !str_contains($password,"\0")
+    return strlen($password) <= 72 && strpbrk($password,"\0\r\n") === false
         && preg_match('//u',$password) === 1
         && preg_match_all('/./us',$password) >= 8;
 }
@@ -28,7 +28,7 @@ function registration_error(array $f): string {
     if (!preg_match('/\A[A-Za-z0-9_]{3,32}\z/',$f['username']))
         return 'Choose a username with 3-32 letters, numbers or underscores.';
     if (!valid_password_input($f['password']))
-        return 'Use at least 8 characters and at most 72 UTF-8 bytes, without null characters.';
+        return 'Use at least 8 characters and at most 72 UTF-8 bytes, without null characters or line breaks.';
     if ($f['password'] !== $f['confirm']) return 'Your passwords do not match.';
     if (!preg_match('/\A\+?[1-9][0-9]{6,14}\z/',$f['phone']))
         return 'Use 7-15 digits, optionally starting with +, with no spaces or separators.';
@@ -65,13 +65,16 @@ function authenticate_user(mysqli $conn, string $username, string $password): ?a
     if (password_needs_rehash($user['password'],PASSWORD_DEFAULT)) {
         $hash = password_hash($password,PASSWORD_DEFAULT);
         $previous = $user['password'];
-        $stmt = $conn->prepare('UPDATE `user` SET password=? WHERE user_id=? AND password=?');
+        $stmt = $conn->prepare('UPDATE `user` SET password=? WHERE user_id=? AND CAST(password AS BINARY)=CAST(? AS BINARY) AND status=1');
         $stmt->bind_param('sis',$hash,$user['user_id'],$previous);
         $stmt->execute();
         $updated = $stmt->affected_rows === 1;
         $stmt->close();
         if (!$updated) return null;
+        $user['password'] = $hash;
     }
+    // A password reset invalidates issued sessions on the next protected request.
+    $user['credential_version'] = hash('sha256', $user['password']);
     $demo = public_demo_password($user['username']);
     $user['used_demo_password'] = $demo !== null && hash_equals($demo,$password);
     unset($user['password']);

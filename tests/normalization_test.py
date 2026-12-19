@@ -61,12 +61,6 @@ class NormalizationTests(unittest.TestCase):
                 with self.subTest(metadata=template.split('FROM')[1].split()[0]):
                     actual = query(template.format(db=os.environ['DB_NAME']))[0]
                     expected = query(template.format(db=scratch))[0]
-                    if 'information_schema.triggers' in template:
-                        # Approved by the user: strengthen only B's five string
-                        # comparisons against case/accent/PAD SPACE equivalence.
-                        for column in ['recipient', 'phone', 'region', 'street', 'postal_code']:
-                            expected = expected.replace(f'NEW.`{column}` <=> OLD.`{column}`',
-                                f'CAST(NEW.`{column}` AS BINARY) <=> CAST(OLD.`{column}` AS BINARY)')
                     self.assertEqual(actual, expected)
 
     def test_all_seed_rows_and_ownership_paths_are_preserved(self):

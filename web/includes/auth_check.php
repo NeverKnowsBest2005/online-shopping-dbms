@@ -3,9 +3,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/session.php';
 if (($_SESSION['logged_in'] ?? false) !== true
     || !isset($_SESSION['user_id'],$_SESSION['last_activity'])
-    || time()-(int)$_SESSION['last_activity'] > 1800
-    || (getenv('APP_ENV') !== 'demo' && (($_SESSION['auth_environment'] ?? '') !== 'production'
-        || ($_SESSION['used_demo_password'] ?? true) !== false))) {
+    || !is_int($_SESSION['last_activity']) || $_SESSION['last_activity'] > time()
+    || time()-$_SESSION['last_activity'] >= 1800
+    || !is_string($_SESSION['credential_version'] ?? null)
+    || ($_SESSION['auth_environment'] ?? '') !== (getenv('APP_ENV') === 'demo' ? 'demo' : 'production')
+    || (getenv('APP_ENV') !== 'demo' && ($_SESSION['used_demo_password'] ?? true) !== false)) {
     end_session();
     header('Location: index.php',true,303);
     exit;
@@ -24,6 +26,7 @@ try {
     exit('The service is temporarily unavailable. Please try again later.');
 }
 if (!$currentUser || (int)$currentUser['status'] !== 1
+    || !hash_equals($_SESSION['credential_version'], hash('sha256', $currentUser['password']))
     || !password_hash_enabled($currentUser['password'],$currentUser['username'])) {
     end_session();
     header('Location: index.php',true,303);
